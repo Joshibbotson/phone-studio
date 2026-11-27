@@ -1,0 +1,24 @@
+#!/bin/sh
+# Builds the latest PhoneStudio and opens it. Pass a .phonestudio folder to open that project.
+set -e
+# Find the repo from this script's real location, so a symlink to it on your PATH still works.
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK="$(readlink "$SELF")"
+  case "$LINK" in
+    /*) SELF="$LINK" ;;
+    *) SELF="$(dirname "$SELF")/$LINK" ;;
+  esac
+done
+REPO="$(cd "$(dirname "$SELF")/.." && pwd)"
+"$REPO/build.sh" >/dev/null 2>&1 || { echo "Build failed. Run $REPO/build.sh to see why." >&2; exit 1; }
+# A running copy would keep showing the old build, so close it first (it saves on quit).
+if pgrep -xq PhoneStudio; then
+  osascript -e 'tell application "PhoneStudio" to quit' >/dev/null 2>&1 || true
+  i=0; while pgrep -xq PhoneStudio && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
+fi
+if [ -n "$1" ]; then
+  open -a "$REPO/build/PhoneStudio.app" "$1"
+else
+  open "$REPO/build/PhoneStudio.app"
+fi
